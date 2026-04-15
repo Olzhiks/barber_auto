@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#121212" />
+    <title>Барбершоп — Админ-панель</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet" />
+
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+    <style>
+        *,
+        *::before,
+        *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            /* Telegram Theme Fallbacks */
+            --tg-theme-bg-color: #121212;
+            --tg-theme-secondary-bg-color: #1E1E1E;
+            --tg-theme-text-color: #F5F5F5;
+            --tg-theme-hint-color: #A0A0A0;
+
+            --bg: var(--tg-theme-bg-color, #121212);
+            --card: var(--tg-theme-secondary-bg-color, #1E1E1E);
+            --gold: #D4AF37;
+            --gold-dim: rgba(212, 175, 55, 0.15);
+            --gold-glow: rgba(212, 175, 55, 0.35);
+            --text-primary: var(--tg-theme-text-color, #F5F5F5);
+            --text-secondary: var(--tg-theme-hint-color, #A0A0A0);
+            --text-muted: #6B6B6B;
+            --danger: #E74C3C;
+            --danger-bg: rgba(231, 76, 60, 0.12);
+            --success: #2ECC71;
+            --success-bg: rgba(46, 204, 113, 0.12);
+            --radius: 16px;
+            --radius-sm: 12px;
+            --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            --safe-bottom: env(safe-area-inset-bottom, 16px);
+        }
+
+        html {
+            background: var(--bg);
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            min-height: 100vh;
+            min-height: 100dvh;
+            background: var(--bg);
+            padding-bottom: calc(90px + var(--safe-bottom));
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(ellipse 600px 400px at 20% 10%, rgba(212, 175, 55, 0.04), transparent),
+                radial-gradient(ellipse 500px 500px at 80% 90%, rgba(212, 175, 55, 0.03), transparent);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 480px;
+            margin: 0 auto;
+            padding: 0 16px;
+        }
+
+        .header {
+            padding: 24px 0 20px;
+            animation: fadeSlideDown 0.6s ease-out;
+        }
+
+        .header__greeting {
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, var(--text-primary) 0%, var(--gold) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header__date {
+            margin-top: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .header__date::before {
+            content: '';
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--gold);
+            box-shadow: 0 0 8px var(--gold-glow);
+            animation: pulse 2s infinite;
+        }
+
+        .stats-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 28px;
+            animation: fadeSlideUp 0.6s ease-out 0.15s both;
+        }
+
+        .stat-card {
+            background: var(--card);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            border-radius: var(--radius);
+            padding: 18px 16px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--gold), transparent);
+            opacity: 0.6;
+        }
+
+        .stat-card__icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: var(--gold-dim);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 12px;
+            font-size: 18px;
+        }
+
+        .stat-card__value {
+            font-size: 24px;
+            font-weight: 800;
+            color: var(--text-primary);
+            letter-spacing: -0.5px;
+        }
+
+        .stat-card__label {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            animation: fadeSlideUp 0.6s ease-out 0.3s both;
+        }
+
+        .section-title__badge {
+            background: var(--gold-dim);
+            color: var(--gold);
+            font-size: 12px;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 20px;
+        }
+
+        .appointments-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            animation: fadeSlideUp 0.6s ease-out 0.4s both;
+        }
+
+        .appointment-card {
+            background: var(--card);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            border-radius: var(--radius);
+            padding: 18px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            transition: transform var(--transition), opacity var(--transition), max-height 0.5s ease;
+            max-height: 200px;
+            overflow: hidden;
+        }
+
+        .appointment-card.removing {
+            animation: cardRemove 0.5s ease-in-out forwards;
+        }
+
+        .appointment-card.confirmed {
+            border-color: rgba(46, 204, 113, 0.2);
+        }
+
+        .appointment-card__avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, var(--gold-dim), rgba(212, 175, 55, 0.25));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--gold);
+            flex-shrink: 0;
+            border: 1px solid rgba(212, 175, 55, 0.15);
+        }
+
+        .appointment-card__info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .appointment-card__name {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 3px;
+        }
+
+        .appointment-card__service {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .appointment-card__meta {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 6px;
+            flex-wrap: wrap;
+        }
+
+        .appointment-card__time {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--gold);
+            background: var(--gold-dim);
+            padding: 4px 10px;
+            border-radius: 8px;
+        }
+
+        .appointment-card__status {
+            display: inline-flex;
+            align-items: center;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 4px 8px;
+            border-radius: 8px;
+        }
+
+        .appointment-card__status.pending {
+            color: #F39C12;
+            background: rgba(243, 156, 18, 0.12);
+        }
+
+        .appointment-card__status.confirmed {
+            color: var(--success);
+            background: var(--success-bg);
+        }
+
+        .appointment-card__status.cancelled {
+            color: var(--danger);
+            background: var(--danger-bg);
+        }
+
+        .card-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .btn-cancel {
+            background: var(--danger-bg);
+            border: 1px solid rgba(231, 76, 60, 0.15);
+            color: var(--danger);
+            font-family: 'Inter', sans-serif;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 7px 12px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all var(--transition);
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .btn-cancel:active {
+            background: rgba(231, 76, 60, 0.25);
+            transform: scale(0.94);
+        }
+
+        .btn-confirm {
+            background: var(--success-bg);
+            border: 1px solid rgba(46, 204, 113, 0.15);
+            color: var(--success);
+            font-family: 'Inter', sans-serif;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 7px 12px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all var(--transition);
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .btn-confirm:active {
+            background: rgba(46, 204, 113, 0.25);
+            transform: scale(0.94);
+        }
+
+        .btn-confirm:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .loading-state {
+            text-align: center;
+            padding: 48px 24px;
+        }
+
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid var(--gold-dim);
+            border-top-color: var(--gold);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 16px;
+        }
+
+        .loading-state__text {
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 48px 24px;
+        }
+
+        .empty-state__icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+        }
+
+        .empty-state__text {
+            font-size: 15px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .error-state {
+            text-align: center;
+            padding: 32px 24px;
+            background: var(--danger-bg);
+            border-radius: var(--radius);
+            border: 1px solid rgba(231, 76, 60, 0.2);
+        }
+
+        .error-state__text {
+            font-size: 14px;
+            color: var(--danger);
+            font-weight: 500;
+        }
+
+        .error-state__retry {
+            margin-top: 12px;
+            background: var(--danger);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 10px 20px;
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .bottom-action {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 12px 16px;
+            padding-bottom: calc(12px + var(--safe-bottom));
+            background: linear-gradient(to top, var(--bg) 60%, transparent);
+            z-index: 10;
+            display: flex;
+            justify-content: center;
+            animation: fadeSlideUp 0.6s ease-out 0.6s both;
+        }
+
+        .btn-primary {
+            width: 100%;
+            max-width: 480px;
+            padding: 17px 24px;
+            background: linear-gradient(135deg, var(--gold) 0%, #C9A227 100%);
+            color: #121212;
+            border: none;
+            border-radius: var(--radius);
+            font-family: 'Inter', sans-serif;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all var(--transition);
+            -webkit-tap-highlight-color: transparent;
+            box-shadow: 0 4px 24px rgba(212, 175, 55, 0.25);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary:active {
+            transform: scale(0.97);
+        }
+
+        .toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-100px);
+            background: var(--card);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: var(--text-primary);
+            padding: 14px 24px;
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            font-weight: 600;
+            z-index: 100;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            pointer-events: none;
+            white-space: nowrap;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(6px);
+            z-index: 50;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-sheet {
+            background: var(--card);
+            border-radius: var(--radius) var(--radius) 0 0;
+            width: 100%;
+            max-width: 480px;
+            padding: 24px 20px;
+            padding-bottom: calc(24px + var(--safe-bottom));
+            transform: translateY(100%);
+            transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .modal-overlay.active .modal-sheet {
+            transform: translateY(0);
+        }
+
+        .modal-handle {
+            width: 40px;
+            height: 4px;
+            background: var(--text-muted);
+            border-radius: 4px;
+            margin: 0 auto 20px;
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .modal-desc {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 24px;
+            line-height: 1.5;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .modal-actions .btn-secondary {
+            flex: 1;
+            padding: 14px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: var(--text-primary);
+            border-radius: var(--radius-sm);
+            font-family: 'Inter', sans-serif;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .modal-actions .btn-confirm-modal {
+            flex: 1;
+            padding: 14px;
+            background: linear-gradient(135deg, var(--gold), #C9A227);
+            border: none;
+            color: #121212;
+            border-radius: var(--radius-sm);
+            font-family: 'Inter', sans-serif;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        @keyframes fadeSlideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-16px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeSlideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes cardRemove {
+            0% {
+                opacity: 1;
+                transform: translateX(0) scale(1);
+                max-height: 200px;
+            }
+
+            40% {
+                opacity: 0.6;
+                transform: translateX(60px) scale(0.96);
+            }
+
+            100% {
+                opacity: 0;
+                transform: translateX(120px) scale(0.9);
+                max-height: 0;
+                padding: 0 18px;
+                margin: 0;
+                border: none;
+            }
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.4;
+            }
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        ::-webkit-scrollbar {
+            width: 0;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <header class="header">
+            <div class="header__greeting">Привет, Мастер! ✂️</div>
+            <div class="header__date" id="currentDate"></div>
+        </header>
+
+        <div class="stats-row">
+            <div class="stat-card">
+                <div class="stat-card__icon">📋</div>
+                <div class="stat-card__value" id="appointmentsCount">—</div>
+                <div class="stat-card__label">Записей сегодня</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-card__icon">💰</div>
+                <div class="stat-card__value" id="totalIncome">—</div>
+                <div class="stat-card__label">Доход</div>
+            </div>
+        </div>
+
+        <div class="section-title">
+            Текущие записи
+            <span class="section-title__badge" id="badgeCount">0</span>
+        </div>
+        <div class="appointments-list" id="appointmentsList">
+            <div class="loading-state">
+                <div class="loading-spinner"></div>
+                <div class="loading-state__text">Загружаем записи...</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="bottom-action" id="bottomAction">
+        <button class="btn-primary" onclick="openModal()">
+            <span>🏖️</span> Добавить выходной
+        </button>
+    </div>
+
+    <div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+        <div class="modal-sheet" onclick="event.stopPropagation()">
+            <div class="modal-handle"></div>
+            <div class="modal-title">Добавить выходной?</div>
+            <div class="modal-desc">Все свободные слоты на завтра будут закрыты, запись новых клиентов будет
+                заблокирована.</div>
+            <div class="modal-actions">
+                <button class="btn-secondary"
+                    onclick="document.getElementById('modalOverlay').classList.remove('active')">Отмена</button>
+                <button class="btn-confirm-modal" onclick="confirmDayOff()">Подтвердить</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // ===== НАСТРОЙКИ SUPABASE — ЗАМЕНИ НА СВОИ =====
+        const SUPABASE_URL = 'https://sppnyuaameglukclxmpa.supabase.co';
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwcG55dWFhbWVnbHVrY2x4bXBhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU4OTYwNjcsImV4cCI6MjA5MTQ3MjA2N30.FJgu7ZZCwX6hqVeem1kHw9W1Fi-ZDyPH_e27HY3RziQ';
+        const BARBER_ID = 'cdd845ed-366c-48e5-ba5b-6f8bbd2e7387';
+
+        // Цены услуг для подсчёта дохода
+        const PRICES = {
+            'Стрижка': 3000,
+            'Борода': 2000,
+            'Стрижка+Борода': 4500,
+            'Стрижка + Борода': 4500,
+        };
+
+        // ===== Telegram Init =====
+        if (window.Telegram?.WebApp && window.Telegram.WebApp.initData) {
+            const tg = window.Telegram.WebApp;
+            tg.ready();
+            tg.expand();
+            tg.setHeaderColor('bg_color');
+            tg.setBackgroundColor('bg_color');
+
+            // Setup Main Button
+            tg.MainButton.setText('🏖️ ДОБАВИТЬ ВЫХОДНОЙ');
+            tg.MainButton.color = '#D4AF37';
+            tg.MainButton.textColor = '#121212';
+            tg.MainButton.onClick(openModal);
+            tg.MainButton.show();
+            
+            // Hide fallback HTML button
+            document.addEventListener('DOMContentLoaded', () => {
+                const bottom = document.getElementById('bottomAction');
+                if (bottom) bottom.style.display = 'none';
+                
+                // Extra bottom padding override since we use MainButton
+                document.body.style.paddingBottom = '20px';
+            });
+        }
+
+        // ===== API helpers =====
+        async function supabaseFetch(path, options = {}) {
+            const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+                headers: {
+                    'apikey': SUPABASE_KEY,
+                    'Authorization': `Bearer ${SUPABASE_KEY}`,
+                    'Content-Type': 'application/json',
+                    'Prefer': 'return=representation',
+                    ...options.headers,
+                },
+                ...options,
+            });
+            if (!res.ok) throw new Error(`Supabase error: ${res.status}`);
+            return res.json();
+        }
+
+        // ===== Загрузить записи =====
+        async function loadBookings() {
+            const today = new Date().toISOString().split('T')[0];
+
+            // Берём записи на сегодня — джойним со слотами чтобы получить время
+            const bookings = await supabaseFetch(
+                `bookings?barber_id=eq.${BARBER_ID}&status=neq.cancelled&select=*,time_slots(date,time)&time_slots.date=eq.${today}&order=created_at.desc`
+            );
+
+            return bookings;
+        }
+
+        // ===== Обновить статус =====
+        async function updateStatus(bookingId, status) {
+            await supabaseFetch(`bookings?id=eq.${bookingId}`, {
+                method: 'PATCH',
+                body: JSON.stringify({ status }),
+            });
+        }
+
+        // ===== Получить инициалы =====
+        function getInitials(name) {
+            if (!name || name === 'null' || name === 'unknown') return '?';
+            return name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+        }
+
+        // ===== Получить цену =====
+        function getPrice(service) {
+            if (!service) return 0;
+            for (const [key, val] of Object.entries(PRICES)) {
+                if (service.toLowerCase().includes(key.toLowerCase())) return val;
+            }
+            return 3000; // default
+        }
+
+        // ===== Форматировать время =====
+        function formatTime(timeStr) {
+            if (!timeStr) return '—';
+            return timeStr.slice(0, 5); // "10:00:00" → "10:00"
+        }
+
+        // ===== Render =====
+        let appointments = [];
+
+        function renderDate() {
+            const now = new Date();
+            const formatted = now.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+            document.getElementById('currentDate').textContent = formatted.charAt(0).toUpperCase() + formatted.slice(1);
+        }
+
+        function renderStats() {
+            const active = appointments.filter(a => a.status !== 'cancelled');
+            const income = active.reduce((sum, a) => sum + getPrice(a.service), 0);
+            document.getElementById('appointmentsCount').textContent = active.length;
+            document.getElementById('totalIncome').textContent = income.toLocaleString('ru-RU') + ' ₸';
+            document.getElementById('badgeCount').textContent = active.length;
+        }
+
+        function renderAppointments() {
+            const list = document.getElementById('appointmentsList');
+            const active = appointments.filter(a => a.status !== 'cancelled');
+
+            if (active.length === 0) {
+                list.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-state__icon">🎉</div>
+            <div class="empty-state__text">Записей на сегодня нет!<br>Можно отдыхать 😎</div>
+          </div>`;
+                return;
+            }
+
+            list.innerHTML = active.map(a => {
+                const initials = getInitials(a.client_name);
+                const time = a.time_slots ? formatTime(a.time_slots.time) : '—';
+                const statusLabel = { pending: 'Ожидает', confirmed: 'Подтверждён', cancelled: 'Отменён' }[a.status] || a.status;
+                const isConfirmed = a.status === 'confirmed';
+
+                return `
+          <div class="appointment-card ${isConfirmed ? 'confirmed' : ''}" id="card-${a.id}">
+            <div class="appointment-card__avatar">${initials}</div>
+            <div class="appointment-card__info">
+              <div class="appointment-card__name">${a.client_name || 'Клиент'}</div>
+              <div class="appointment-card__service">${a.service || '—'}</div>
+              <div class="appointment-card__meta">
+                <div class="appointment-card__time">🕐 ${time}</div>
+                <div class="appointment-card__status ${a.status}">${statusLabel}</div>
+              </div>
+            </div>
+            <div class="card-actions">
+              ${!isConfirmed ? `<button class="btn-confirm" onclick="confirmBooking('${a.id}')">✅</button>` : '<button class="btn-confirm" disabled>✅</button>'}
+              <button class="btn-cancel" onclick="cancelBooking('${a.id}')">Отменить</button>
+            </div>
+          </div>`;
+            }).join('');
+        }
+
+        // ===== Actions =====
+        async function confirmBooking(id) {
+            haptic('light');
+            try {
+                await updateStatus(id, 'confirmed');
+                const item = appointments.find(a => a.id === id);
+                if (item) item.status = 'confirmed';
+                renderAppointments();
+                renderStats();
+                showToast('✅ Запись подтверждена');
+            } catch (e) {
+                showToast('❌ Ошибка при подтверждении');
+            }
+        }
+
+        async function cancelBooking(id) {
+            haptic('medium');
+            const card = document.getElementById(`card-${id}`);
+            if (!card) return;
+
+            card.classList.add('removing');
+            card.addEventListener('animationend', async () => {
+                try {
+                    await updateStatus(id, 'cancelled');
+                    appointments = appointments.filter(a => a.id !== id);
+                    renderAppointments();
+                    renderStats();
+                    showToast('❌ Запись отменена');
+                } catch (e) {
+                    showToast('❌ Ошибка при отмене');
+                    card.classList.remove('removing');
+                }
+            }, { once: true });
+        }
+
+        // ===== Load data =====
+        async function init() {
+            try {
+                appointments = await loadBookings();
+                renderAppointments();
+                renderStats();
+            } catch (e) {
+                document.getElementById('appointmentsList').innerHTML = `
+          <div class="error-state">
+            <div class="error-state__text">Не удалось загрузить записи 😕<br>${e.message}</div>
+            <button class="error-state__retry" onclick="init()">Попробовать снова</button>
+          </div>`;
+            }
+        }
+
+        // ===== Modal =====
+        function openModal() {
+            haptic('light');
+            if (window.Telegram?.WebApp?.showPopup && window.Telegram.WebApp.initData) {
+                window.Telegram.WebApp.showPopup({
+                    title: 'Добавить выходной?',
+                    message: 'Свободные слоты на завтра будут закрыты, запись новых клиентов будет заблокирована.',
+                    buttons: [
+                        {id: 'cancel', type: 'cancel', text: 'Отмена'},
+                        {id: 'confirm', type: 'destructive', text: 'Подтвердить'}
+                    ]
+                }, (btnId) => {
+                    if (btnId === 'confirm') confirmDayOff();
+                });
+            } else {
+                document.getElementById('modalOverlay').classList.add('active');
+            }
+        }
+
+        function closeModal(e) {
+            if (e && e.target !== document.getElementById('modalOverlay')) return;
+            document.getElementById('modalOverlay').classList.remove('active');
+        }
+
+        async function confirmDayOff() {
+            document.getElementById('modalOverlay').classList.remove('active');
+            haptic('success');
+            // Закрываем все слоты на завтра
+            const tomorrow = new Date();
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            const tomorrowStr = tomorrow.toISOString().split('T')[0];
+            try {
+                await supabaseFetch(`time_slots?barber_id=eq.${BARBER_ID}&date=eq.${tomorrowStr}`, {
+                    method: 'PATCH',
+                    body: JSON.stringify({ is_available: false }),
+                });
+                showToast('🏖️ Выходной добавлен на завтра');
+            } catch (e) {
+                showToast('❌ Ошибка при добавлении выходного');
+            }
+        }
+
+        // ===== Toast =====
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2500);
+        }
+
+        // ===== Haptic =====
+        function haptic(type) {
+            if (!window.Telegram?.WebApp) return;
+            if (type === 'success') window.Telegram.WebApp.HapticFeedback.notificationOccurred('success');
+            else window.Telegram.WebApp.HapticFeedback.impactOccurred(type);
+        }
+
+        // ===== Start =====
+        renderDate();
+        init();
+    </script>
+</body>
+
+</html>
